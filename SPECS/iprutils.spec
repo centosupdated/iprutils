@@ -1,7 +1,7 @@
 Summary: Utilities for the IBM Power Linux RAID adapters
 Name:    iprutils
-Version: 2.3.15
-Release: 1%{?dist}
+Version: 2.3.16
+Release: 4%{?dist}
 License: CPL
 Group:   System Environment/Base
 URL:     http://sourceforge.net/projects/iprdd/
@@ -13,6 +13,7 @@ Source1: iprdbg.8.gz
 
 Patch0:  %{name}-cflags.patch
 Patch1:  %{name}-initscripts.patch
+Patch2:  %{name}-t2-array-1061166.patch
 BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 
 Requires: /sbin/pidof
@@ -33,6 +34,7 @@ supported by the ipr SCSI storage device driver.
 %setup -q -n %{name}
 %patch0 -p1 -b .cflags
 %patch1 -p1 -b .initscripts
+%patch2 -p2 -b .t2array
 
 %build
 CFLAGS="%{optflags}" %{__make}
@@ -47,7 +49,7 @@ CFLAGS="%{optflags}" %{__make}
 %{__install} -m 0755 init.d/iprupdate %{buildroot}%{_sysconfdir}/rc.d/init.d/iprupdate
 
 # missing man page
-%{__install} -m 0755 %SOURCE1 %{buildroot}%{_mandir}/man8/
+%{__install} -m 0644 %SOURCE1 %{buildroot}%{_mandir}/man8/
 
 # move all binaries from /sbin to /usr/sbin
 mkdir %{buildroot}/usr/sbin
@@ -72,10 +74,27 @@ done
 %defattr(-,root,root,-)
 %doc README LICENSE
 %{_sbindir}/*
-%{_mandir}/man*/*
+%attr(0644,root,root) %{_mandir}/man*/*
 %{_sysconfdir}/rc.d/init.d/*
 
 %changelog
+* Fri Mar 07 2014 Karsten Hopp <karsten@redhat.com> 2.3.16-4
+- add fix for T2 arrays
+- Resolves: rhbz 1061166
+
+* Mon Mar 03 2014 Karsten Hopp <karsten@redhat.com> 2.3.16-3
+- fix permissions of man pages
+- Resolves: rhbz 1061756
+
+* Fri Jan 24 2014 Daniel Mach <dmach@redhat.com> - 2.3.16-2
+- Mass rebuild 2014-01-24
+
+* Tue Jan 07 2014 Filip Kocina <fkocina@redhat.com> - 2.3.16-1
+- Resolves: #1030303 - update to the latest upstream
+
+* Fri Dec 27 2013 Daniel Mach <dmach@redhat.com> - 2.3.15-2
+- Mass rebuild 2013-12-27
+
 * Thu Sep 12 2013 Filip Kocina <fkocina@redhat.com> - 2.3.15-1
 - Resolves: #981666 - update to the latest upstream
 
