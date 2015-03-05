@@ -1,7 +1,7 @@
 Summary: Utilities for the IBM Power Linux RAID adapters
 Name:    iprutils
-Version: 2.3.16
-Release: 4%{?dist}
+Version: 2.4.3
+Release: 3%{?dist}
 License: CPL
 Group:   System Environment/Base
 URL:     http://sourceforge.net/projects/iprdd/
@@ -11,18 +11,19 @@ Source0: http://downloads.sourceforge.net/project/iprdd/iprutils%20for%202.6%20k
 # missing man page
 Source1: iprdbg.8.gz
 
-Patch0:  %{name}-cflags.patch
-Patch1:  %{name}-initscripts.patch
-Patch2:  %{name}-t2-array-1061166.patch
+Patch0: 0001-Service-start-is-controled-by-udev-rule.patch
+
+# BZ#1174371 migration between raid 0 to raid 10 fails(LE)
+Patch1: mig_fix_le.patch
+
 BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 
 Requires: /sbin/pidof
 
-BuildRequires: libsysfs-devel
-BuildRequires: pciutils-devel
 BuildRequires: ncurses-devel
 BuildRequires: libcap-devel
 BuildRequires: kernel-devel
+BuildRequires: systemd
 
 Obsoletes: ipr-utils
 
@@ -32,21 +33,27 @@ supported by the ipr SCSI storage device driver.
 
 %prep
 %setup -q -n %{name}
-%patch0 -p1 -b .cflags
-%patch1 -p1 -b .initscripts
-%patch2 -p2 -b .t2array
+%patch0 -p1 -b .udev
+
+%patch1 -p2
 
 %build
-CFLAGS="%{optflags}" %{__make}
+export CFLAGS="%{optflags} -fPIE -Wl,-z,relro,-z,now"
+export LDFLAGS="-pie"
+%{__make}
 
 %install
 %{__rm} -rf %{buildroot}
 %{__make} INSTALL_MOD_PATH=%{buildroot} install
 
-%{__install} -d %{buildroot}%{_sysconfdir}/rc.d/init.d
-%{__install} -m 0755 init.d/iprinit %{buildroot}%{_sysconfdir}/rc.d/init.d/iprinit
-%{__install} -m 0755 init.d/iprdump %{buildroot}%{_sysconfdir}/rc.d/init.d/iprdump
-%{__install} -m 0755 init.d/iprupdate %{buildroot}%{_sysconfdir}/rc.d/init.d/iprupdate
+mkdir -p $RPM_BUILD_ROOT/%{_unitdir}
+%{__install} -m 0644 systemd/iprinit.service $RPM_BUILD_ROOT/%{_unitdir}/iprinit.service
+%{__install} -m 0644 systemd/iprdump.service $RPM_BUILD_ROOT/%{_unitdir}/iprdump.service
+%{__install} -m 0644 systemd/iprupdate.service $RPM_BUILD_ROOT/%{_unitdir}/iprupdate.service
+%{__install} -m 0644 systemd/iprutils.target $RPM_BUILD_ROOT/%{_unitdir}/iprutils.target
+
+mkdir -p $RPM_BUILD_ROOT/%{_udevrulesdir}
+%{__install} -m 0644 udev/rules.d/90-iprutils.rules $RPM_BUILD_ROOT/%{_udevrulesdir}/90-iprutils.rules
 
 # missing man page
 %{__install} -m 0644 %SOURCE1 %{buildroot}%{_mandir}/man8/
@@ -58,15 +65,16 @@ for file in iprconfig iprdbg iprdump iprinit iprupdate; do
 done
 
 %post
-/sbin/chkconfig --add iprdump
-/sbin/chkconfig --add iprupdate
-/sbin/chkconfig --add iprinit
+%systemd_post iprinit.service
+%systemd_post iprdump.service
+%systemd_post iprupdate.service
+%systemd_post iprutils.target
 
 %preun
-/sbin/chkconfig --del iprdump
-/sbin/chkconfig --del iprupdate
-/sbin/chkconfig --del iprinit
-
+%systemd_preun iprinit.service
+%systemd_preun iprdump.service
+%systemd_preun iprupdate.service
+%systemd_preun iprutils.target
 %clean
 %{__rm} -rf %{buildroot}
 
@@ -75,9 +83,30 @@ done
 %doc README LICENSE
 %{_sbindir}/*
 %attr(0644,root,root) %{_mandir}/man*/*
-%{_sysconfdir}/rc.d/init.d/*
+%attr(0644,root,root) %{_unitdir}/iprinit.service
+%attr(0644,root,root) %{_unitdir}/iprdump.service
+%attr(0644,root,root) %{_unitdir}/iprupdate.service
+%attr(0644,root,root) %{_unitdir}/iprutils.target
+%{_udevrulesdir}/90-iprutils.rules
 
 %changelog
+* Tue Jan 06 2015 Jakub Čajka <jcajka@redhat.com> - 2.4.3-3
+- Related: #1174371 - Fixed changelog version-release
+
+* Tue Jan 06 2015 Jakub Čajka <jcajka@redhat.com> - 2.4.3-2
+- Resolves: #1174371 - [RHEL7.1 LE] migration between raid 0 to raid 10 fails for ZR1
+
+* Thu Sep 04 2014 Jakub Čajka <jcajka@redhat.com> - 2.4.3-1
+- Related: #1088562 - [7.1 FEAT] iprutils package update - ppc64
+
+* Tue Sep 02 2014 Jakub Čajka <jcajka@redhat.com> - 2.4.2-2
+- Related: #1088562 - removed unnecessary build requirements
+
+* Mon Sep 01 2014 Jakub Čajka <jcajka@redhat.com> - 2.4.2-1
+- Resolves: #1088562 - [7.1 FEAT] iprutils package update - ppc64
+- Resolves: #1044679 - iprutils should use systemd
+- Resolves: #1092519 - iprutils - PIE and RELRO check
+
 * Fri Mar 07 2014 Karsten Hopp <karsten@redhat.com> 2.3.16-4
 - add fix for T2 arrays
 - Resolves: rhbz 1061166

@@ -1,0 +1,17 @@
+---
+ iprutils/iprconfig.c |    2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+Index: b/iprutils/iprconfig.c
+===================================================================
+--- a/iprutils/iprconfig.c	2014-12-13 22:38:20.771743011 -0600
++++ b/iprutils/iprconfig.c	2014-12-13 22:39:12.591743020 -0600
+@@ -5229,7 +5229,7 @@ int configure_raid_migrate(i_container *
+ 
+ 			/* set up qac and send command to adapter */
+ 			rc = do_ipr_migrate_array_protection(array_i_con, ioa, &qac,
+-				       			     dev->stripe_size,
++				       			     ntohs(dev->stripe_size),
+ 							     cur_raid_cmd->prot_level,
+ 							     cur_raid_cmd->array_id);
+ 
