@@ -1,29 +1,29 @@
 Summary: Utilities for the IBM Power Linux RAID adapters
 Name:    iprutils
-Version: 2.4.3
-Release: 3%{?dist}
+Version: 2.4.8
+Release: 1%{?dist}
 License: CPL
 Group:   System Environment/Base
 URL:     http://sourceforge.net/projects/iprdd/
 
-Source0: http://downloads.sourceforge.net/project/iprdd/iprutils%20for%202.6%20kernels/%{version}/%{name}-%{version}-src.tgz
+Source0: http://downloads.sourceforge.net/project/iprdd/iprutils%20for%202.6%20kernels/%{version}/%{name}-%{version}.tar.gz
 
 # missing man page
 Source1: iprdbg.8.gz
 
 Patch0: 0001-Service-start-is-controled-by-udev-rule.patch
 
-# BZ#1174371 migration between raid 0 to raid 10 fails(LE)
-Patch1: mig_fix_le.patch
-
 BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 
 Requires: /sbin/pidof
+# for iprsos
+Requires: lsscsi
 
 BuildRequires: ncurses-devel
 BuildRequires: libcap-devel
 BuildRequires: kernel-devel
 BuildRequires: systemd
+BuildRequires: python-devel
 
 Obsoletes: ipr-utils
 
@@ -32,20 +32,25 @@ Provides a suite of utilities to manage and configure SCSI devices
 supported by the ipr SCSI storage device driver.
 
 %prep
-%setup -q -n %{name}
+%setup -q -n %{name}-%{version}
 %patch0 -p1 -b .udev
-
-%patch1 -p2
 
 %build
 export CFLAGS="%{optflags} -fPIE -Wl,-z,relro,-z,now"
 export LDFLAGS="-pie"
+
+%configure
+
 %{__make}
 
 %install
-%{__rm} -rf %{buildroot}
-%{__make} INSTALL_MOD_PATH=%{buildroot} install
 
+%make_install
+
+# installed service units, incorect location
+%{__rm} -rf %{buildroot}/usr/share/iprutils
+
+# install all service units
 mkdir -p $RPM_BUILD_ROOT/%{_unitdir}
 %{__install} -m 0644 systemd/iprinit.service $RPM_BUILD_ROOT/%{_unitdir}/iprinit.service
 %{__install} -m 0644 systemd/iprdump.service $RPM_BUILD_ROOT/%{_unitdir}/iprdump.service
@@ -58,11 +63,18 @@ mkdir -p $RPM_BUILD_ROOT/%{_udevrulesdir}
 # missing man page
 %{__install} -m 0644 %SOURCE1 %{buildroot}%{_mandir}/man8/
 
-# move all binaries from /sbin to /usr/sbin
-mkdir %{buildroot}/usr/sbin
-for file in iprconfig iprdbg iprdump iprinit iprupdate; do
-  mv %{buildroot}/sbin/$file %{buildroot}/usr/sbin/$file
-done
+%{__mv} %{buildroot}%{_sysconfdir}/bash_completion.d/iprconfig-bash-completion.sh %{buildroot}%{_sysconfdir}/bash_completion.d/iprutils
+%{__chmod} 0644 %{buildroot}/etc/bash_completion.d/iprutils
+
+# never been shipped in Fedora/RHEL
+%{__rm} -rf %{buildroot}/etc/ha.d/resource.d/iprha
+%{__rm} -rf %{buildroot}/etc/ha.d/resource.d/iprha.in
+
+# sos plugin, should be part of sos
+%{__rm} -rf %{buildroot}/%{python_sitelib}/sos/plugins/iprutils.*
+
+# fix permissions
+%{__chmod} 0700 %{buildroot}/%{_sbindir}/iprdbg
 
 %post
 %systemd_post iprinit.service
@@ -75,6 +87,7 @@ done
 %systemd_preun iprdump.service
 %systemd_preun iprupdate.service
 %systemd_preun iprutils.target
+
 %clean
 %{__rm} -rf %{buildroot}
 
@@ -88,8 +101,13 @@ done
 %attr(0644,root,root) %{_unitdir}/iprupdate.service
 %attr(0644,root,root) %{_unitdir}/iprutils.target
 %{_udevrulesdir}/90-iprutils.rules
+%{_sysconfdir}/bash_completion.d
 
 %changelog
+* Tue Jun 23 2015 Jakub Čajka <jcajka@redhat.com> - 2.4.8-1
+- Resolves: #1182038 - [7.2 FEAT] iprutils package update - ppc64/ppc64le
+- Resolves: #1183460 - RHEL7.1 BE: iprutils: Set known zeroed after format
+
 * Tue Jan 06 2015 Jakub Čajka <jcajka@redhat.com> - 2.4.3-3
 - Related: #1174371 - Fixed changelog version-release
 
