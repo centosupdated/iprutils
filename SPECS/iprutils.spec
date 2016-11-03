@@ -1,12 +1,12 @@
 Summary: Utilities for the IBM Power Linux RAID adapters
 Name:    iprutils
-Version: 2.4.8
+Version: 2.4.13.1
 Release: 1%{?dist}
 License: CPL
 Group:   System Environment/Base
 URL:     http://sourceforge.net/projects/iprdd/
 
-Source0: http://downloads.sourceforge.net/project/iprdd/iprutils%20for%202.6%20kernels/%{version}/%{name}-%{version}.tar.gz
+Source0: https://sourceforge.net/projects/iprdd/files/iprutils%20for%202.6%20kernels/2.4.13/%{name}-%{version}.tar.gz
 
 # missing man page
 Source1: iprdbg.8.gz
@@ -24,6 +24,7 @@ BuildRequires: libcap-devel
 BuildRequires: kernel-devel
 BuildRequires: systemd
 BuildRequires: python-devel
+BuildRequires: zlib-devel
 
 Obsoletes: ipr-utils
 
@@ -47,8 +48,8 @@ export LDFLAGS="-pie"
 
 %make_install
 
-# installed service units, incorect location
-%{__rm} -rf %{buildroot}/usr/share/iprutils
+mkdir -p $RPM_BUILD_ROOT/%{_udevrulesdir}
+%{__install} -m 0644 udev/rules.d/90-iprutils.rules $RPM_BUILD_ROOT/%{_udevrulesdir}/90-iprutils.rules
 
 # install all service units
 mkdir -p $RPM_BUILD_ROOT/%{_unitdir}
@@ -56,9 +57,6 @@ mkdir -p $RPM_BUILD_ROOT/%{_unitdir}
 %{__install} -m 0644 systemd/iprdump.service $RPM_BUILD_ROOT/%{_unitdir}/iprdump.service
 %{__install} -m 0644 systemd/iprupdate.service $RPM_BUILD_ROOT/%{_unitdir}/iprupdate.service
 %{__install} -m 0644 systemd/iprutils.target $RPM_BUILD_ROOT/%{_unitdir}/iprutils.target
-
-mkdir -p $RPM_BUILD_ROOT/%{_udevrulesdir}
-%{__install} -m 0644 udev/rules.d/90-iprutils.rules $RPM_BUILD_ROOT/%{_udevrulesdir}/90-iprutils.rules
 
 # missing man page
 %{__install} -m 0644 %SOURCE1 %{buildroot}%{_mandir}/man8/
@@ -69,9 +67,6 @@ mkdir -p $RPM_BUILD_ROOT/%{_udevrulesdir}
 # never been shipped in Fedora/RHEL
 %{__rm} -rf %{buildroot}/etc/ha.d/resource.d/iprha
 %{__rm} -rf %{buildroot}/etc/ha.d/resource.d/iprha.in
-
-# sos plugin, should be part of sos
-%{__rm} -rf %{buildroot}/%{python_sitelib}/sos/plugins/iprutils.*
 
 # fix permissions
 %{__chmod} 0700 %{buildroot}/%{_sbindir}/iprdbg
@@ -88,22 +83,30 @@ mkdir -p $RPM_BUILD_ROOT/%{_udevrulesdir}
 %systemd_preun iprupdate.service
 %systemd_preun iprutils.target
 
-%clean
-%{__rm} -rf %{buildroot}
-
 %files
-%defattr(-,root,root,-)
 %doc README LICENSE
 %{_sbindir}/*
-%attr(0644,root,root) %{_mandir}/man*/*
-%attr(0644,root,root) %{_unitdir}/iprinit.service
-%attr(0644,root,root) %{_unitdir}/iprdump.service
-%attr(0644,root,root) %{_unitdir}/iprupdate.service
-%attr(0644,root,root) %{_unitdir}/iprutils.target
+%{_mandir}/man8/*
+%{_unitdir}/iprinit.service
+%{_unitdir}/iprdump.service
+%{_unitdir}/iprupdate.service
+%{_unitdir}/iprutils.target
 %{_udevrulesdir}/90-iprutils.rules
 %{_sysconfdir}/bash_completion.d
 
 %changelog
+* Tue Aug 23 2016 Sinny Kumari <skumari@redhat.com> - 2.4.13.1-1
+- Rebase to upstream release 2.4.13.1
+- Resolves: #1369259 - Fix known zeroed state tracking
+
+* Mon Aug 08 2016 Sinny Kumari <skumari@redhat.com> - 2.4.12.1-1
+- Resolves: #1364131 - Integrate various important bug fixes for iprutils in
+  RHEL7.3 by updating iprutils to 2.4.12
+
+* Mon Apr 25 2016 Sinny Kumari <skumari@redhat.com> - 2.4.11.1-1
+- Resolves: #1274367 - [7.3 FEAT] iprutils package update
+- Resolves: #1297921 - IPR: Raid migration fails to kick while executing through command line
+
 * Tue Jun 23 2015 Jakub Čajka <jcajka@redhat.com> - 2.4.8-1
 - Resolves: #1182038 - [7.2 FEAT] iprutils package update - ppc64/ppc64le
 - Resolves: #1183460 - RHEL7.1 BE: iprutils: Set known zeroed after format
