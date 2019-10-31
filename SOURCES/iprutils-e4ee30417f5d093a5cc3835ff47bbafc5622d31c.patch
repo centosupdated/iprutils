@@ -1,0 +1,27 @@
+commit e4ee30417f5d093a5cc3835ff47bbafc5622d31c
+Author: Brian King <brking@linux.vnet.ibm.com>
+Date:   Mon May 20 16:42:36 2019 -0500
+
+    iprutils: Fix format for RAID hang
+    
+    After completing all device formats when formatting disks for
+    RAID, we wait until the drives get converted from JBOD
+    resources to RAID device resources. We wait for 30 seconds for
+    this to complete. However, due to a bug, we ended up waiting here
+    forever. This ensures we timeout after 30 seconds.
+    
+    Signed-off-by: Brian King <brking@linux.vnet.ibm.com>
+
+diff --git a/iprconfig.c b/iprconfig.c
+index 6a5fd21..5f31beb 100644
+--- a/iprconfig.c
++++ b/iprconfig.c
+@@ -232,7 +232,7 @@ static int wait_for_formatted_af_dasd(int timeout_in_secs)
+ 	int num_devs, j, af_found, jbod2af_formats, num_secs;
+ 	u64 device_id;
+ 
+-	for (num_secs = 0; num_secs < timeout_in_secs; timeout_in_secs++) {
++	for (num_secs = 0; num_secs < timeout_in_secs; num_secs++) {
+ 		af_found = 0;
+ 		jbod2af_formats = 0;
+ 		scsi_devs = NULL;
