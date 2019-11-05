@@ -1,17 +1,14 @@
 Summary: Utilities for the IBM Power Linux RAID adapters
 Name:    iprutils
-Version: 2.4.16.1
-Release: 2%{?dist}
+Version: 2.4.18.1
+Release: 1%{?dist}
 License: CPL
 Group:   System Environment/Base
 URL:     http://sourceforge.net/projects/iprdd/
-Source0: https://sourceforge.net/projects/iprdd/files/iprutils%20for%202.6%20kernels/2.4.16/%{name}-%{version}.tar.gz
+Source0: https://sourceforge.net/projects/iprdd/files/iprutils%20for%202.6%20kernels/2.4.18/%{name}-%{version}.tar.gz
 
 # missing man page
 Source1: iprdbg.8.gz
-
-# https://github.com/bjking1/iprutils/pull/2
-Patch0:  iprutils-udev-activation.patch
 
 BuildRequires: libtool
 BuildRequires: ncurses-devel
@@ -76,6 +73,15 @@ rm %{buildroot}/%{_sysconfdir}/ha.d/resource.d/iprha
 
 
 %changelog
+* Fri May 31 2019 Than Ngo <than@redhat.com> - 2.4.18.1-1
+- Resolves: #1665184, rebased to 2.4.18.1
+
+* Tue May 28 2019 Than Ngo <than@redhat.com> - 2.4.17.1-2
+- Related: #1682892, fix typo in tests
+
+* Tue May 28 2019 Than Ngo <than@redhat.com> - 2.4.17.1-1
+- Resolves: #1665184, rebased to 2.4.17.1
+
 * Mon May 14 2018 Dan Horák <dan[at]danny.cz> - 2.4.16.1-2
 - use better patch for udev activation
 
