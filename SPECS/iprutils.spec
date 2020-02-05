@@ -1,7 +1,7 @@
 Summary: Utilities for the IBM Power Linux RAID adapters
 Name:    iprutils
 Version: 2.4.17.1
-Release: 2%{?dist}
+Release: 3%{?dist}
 License: CPL
 Group:   System Environment/Base
 URL:     http://sourceforge.net/projects/iprdd/
@@ -10,6 +10,11 @@ Source0: https://sourceforge.net/projects/iprdd/files/iprutils%20for%202.6%20ker
 
 # missing man page
 Source1: iprdbg.8.gz
+
+# fix driver unbind on format
+Patch0: iprutils-b6ca22d980eb67b99ddadbfec8ce83b2ab00522c.patch
+# fix format for RAID hang
+Patch1: iprutils-e4ee30417f5d093a5cc3835ff47bbafc5622d31c.patch
 
 BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 
@@ -32,6 +37,8 @@ supported by the ipr SCSI storage device driver.
 
 %prep
 %setup -q -n %{name}-%{version}
+%patch0 -p1
+%patch1 -p1
 
 %build
 export CFLAGS="%{optflags} -fno-strict-aliasing -fPIE -Wl,-z,relro,-z,now"
@@ -92,6 +99,9 @@ mkdir -p $RPM_BUILD_ROOT/%{_unitdir}
 %{_sysconfdir}/bash_completion.d
 
 %changelog
+* Thu Jul 25 2019 Than Ngo <than@redhat.com> - 2.4.17.1-3
+- Resolves: #1763626 - iprconfig hangs while raiding drives on crow3
+
 * Sun Mar 03 2019 Than Ngo <than@redhat.com> - 2.4.17.1-2
 - Related: #1643408 - fix rpmdiff issue
 
