@@ -100,7 +100,7 @@ mkdir -p $RPM_BUILD_ROOT/%{_unitdir}
 
 %changelog
 * Thu Jul 25 2019 Than Ngo <than@redhat.com> - 2.4.17.1-3
-- Resolves: #1763626 - iprconfig hangs while raiding drives on crow3
+- Resolves: #1724082 - iprconfig hangs while raiding drives on crow3
 
 * Sun Mar 03 2019 Than Ngo <than@redhat.com> - 2.4.17.1-2
 - Related: #1643408 - fix rpmdiff issue
