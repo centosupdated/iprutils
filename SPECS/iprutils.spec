@@ -1,11 +1,13 @@
+%global gitver rel-2-4-19
+
 Summary: Utilities for the IBM Power Linux RAID adapters
 Name:    iprutils
-Version: 2.4.18.1
+Version: 2.4.19
 Release: 1%{?dist}
 License: CPL
 Group:   System Environment/Base
-URL:     http://sourceforge.net/projects/iprdd/
-Source0: https://sourceforge.net/projects/iprdd/files/iprutils%20for%202.6%20kernels/2.4.18/%{name}-%{version}.tar.gz
+URL:     https://github.com/bjking1/iprutils
+Source0: https://github.com/bjking1/iprutils/archive/%{gitver}/%{name}-%{version}.tar.gz
 
 # missing man page
 Source1: iprdbg.8.gz
@@ -24,7 +26,7 @@ supported by the ipr SCSI storage device driver.
 
 
 %prep
-%autosetup -p1
+%autosetup -p1 -n %{name}-%{gitver}
 
 autoreconf -vif
 
@@ -73,6 +75,9 @@ rm %{buildroot}/%{_sysconfdir}/ha.d/resource.d/iprha
 
 
 %changelog
+* Mon May 11 2020 Than Ngo <than@redhat.com> - 2.4.19-1
+- Resolves: #1781926, rebased to 2.4.19
+
 * Fri May 31 2019 Than Ngo <than@redhat.com> - 2.4.18.1-1
 - Resolves: #1665184, rebased to 2.4.18.1
 
